@@ -164,7 +164,7 @@ app.get('/api/customer/:id', async (req, res) => {
 function summarizeCustomer(customer) {
   const paymentMethods = [];
 
-  (customer.creditCards || []).forEach((card) => {
+  (customer.creditCards || []).forEach(card => {
     paymentMethods.push({
       type: 'CreditCard',
       token: card.token,
@@ -173,7 +173,7 @@ function summarizeCustomer(customer) {
     });
   });
 
-  (customer.paypalAccounts || []).forEach((pp) => {
+  (customer.paypalAccounts || []).forEach(pp => {
     paymentMethods.push({
       type: 'PayPalAccount',
       token: pp.token,
@@ -182,7 +182,7 @@ function summarizeCustomer(customer) {
     });
   });
 
-  (customer.venmoAccounts || []).forEach((venmo) => {
+  (customer.venmoAccounts || []).forEach(venmo => {
     paymentMethods.push({
       type: 'VenmoAccount',
       token: venmo.token,
@@ -191,7 +191,7 @@ function summarizeCustomer(customer) {
     });
   });
 
-  (customer.applePayCards || []).forEach((card) => {
+  (customer.applePayCards || []).forEach(card => {
     paymentMethods.push({
       type: 'ApplePayCard',
       token: card.token,
@@ -200,7 +200,7 @@ function summarizeCustomer(customer) {
     });
   });
 
-  (customer.androidPayCards || []).forEach((card) => {
+  (customer.androidPayCards || []).forEach(card => {
     paymentMethods.push({
       type: 'AndroidPayCard',
       token: card.token,
@@ -222,10 +222,10 @@ function summarizeCustomer(customer) {
 function searchCustomersByEmail(email) {
   return new Promise((resolve, reject) => {
     const matches = [];
-    const stream = gateway.customer.search((search) => {
+    const stream = gateway.customer.search(search => {
       search.email().is(email);
     });
-    stream.on('data', (customer) => matches.push(customer));
+    stream.on('data', customer => matches.push(customer));
     stream.on('error', reject);
     stream.on('end', () => resolve(matches));
   });
@@ -1585,7 +1585,7 @@ app.post('/api/capture', async (req, res) => {
 
 // Process 3D Secure sale — expects a nonce already verified client-side via threeDSecure.verifyCard()
 app.post('/api/3ds-sale', async (req, res) => {
-  const { paymentMethodNonce, amount, deviceData } = req.body;
+  const { paymentMethodNonce, amount, postalCode, deviceData } = req.body;
 
   if (!paymentMethodNonce) {
     return res.status(400).json({ error: 'paymentMethodNonce is required' });
@@ -1599,6 +1599,9 @@ app.post('/api/3ds-sale', async (req, res) => {
     const transactionData = {
       amount: parseFloat(amount).toFixed(2),
       paymentMethodNonce: paymentMethodNonce,
+      billing: {
+        postalCode: postalCode,
+      },
       options: {
         submitForSettlement: true,
       },
@@ -1629,12 +1632,10 @@ app.post('/api/3ds-sale', async (req, res) => {
     }
   } catch (error) {
     console.error('Error processing 3DS sale:', error);
-    res
-      .status(500)
-      .json({
-        success: false,
-        error: 'Failed to process transaction: ' + error.message,
-      });
+    res.status(500).json({
+      success: false,
+      error: 'Failed to process transaction: ' + error.message,
+    });
   }
 });
 

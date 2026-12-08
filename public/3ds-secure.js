@@ -16,11 +16,16 @@ let dataCollectorInstance;
 document.querySelectorAll('.card-btn[data-card]').forEach(btn => {
   btn.addEventListener('click', () => {
     const number = btn.dataset.card;
-    navigator.clipboard.writeText(number).then(() => {
-      showToast(`Copied ${number} — paste into the Card Number field`);
-    }).catch(() => {
-      showToast(`Card: ${number} — copy and paste into the Card Number field`);
-    });
+    navigator.clipboard
+      .writeText(number)
+      .then(() => {
+        showToast(`Copied ${number} — paste into the Card Number field`);
+      })
+      .catch(() => {
+        showToast(
+          `Card: ${number} — copy and paste into the Card Number field`,
+        );
+      });
   });
 });
 
@@ -39,16 +44,26 @@ function showToast(msg) {
     toast = document.createElement('div');
     toast.id = 'copy-toast';
     Object.assign(toast.style, {
-      position: 'fixed', bottom: '24px', left: '50%', transform: 'translateX(-50%)',
-      background: '#333', color: '#fff', padding: '10px 20px', borderRadius: '6px',
-      fontSize: '13px', zIndex: '9999', transition: 'opacity 0.3s',
+      position: 'fixed',
+      bottom: '24px',
+      left: '50%',
+      transform: 'translateX(-50%)',
+      background: '#333',
+      color: '#fff',
+      padding: '10px 20px',
+      borderRadius: '6px',
+      fontSize: '13px',
+      zIndex: '9999',
+      transition: 'opacity 0.3s',
     });
     document.body.appendChild(toast);
   }
   toast.textContent = msg;
   toast.style.opacity = '1';
   clearTimeout(toast._timer);
-  toast._timer = setTimeout(() => { toast.style.opacity = '0'; }, 2500);
+  toast._timer = setTimeout(() => {
+    toast.style.opacity = '0';
+  }, 2500);
 }
 
 document.addEventListener('DOMContentLoaded', async () => {
@@ -56,7 +71,10 @@ document.addEventListener('DOMContentLoaded', async () => {
     await initializeBraintree();
   } catch (err) {
     console.error('Failed to initialize Braintree:', err);
-    showResult('Failed to initialize payment system. Please refresh the page.', 'error');
+    showResult(
+      'Failed to initialize payment system. Please refresh the page.',
+      'error',
+    );
   }
 });
 
@@ -68,7 +86,9 @@ async function initializeBraintree() {
     throw new Error('Failed to get client token');
   }
 
-  clientInstance = await braintree.client.create({ authorization: tokenData.clientToken });
+  clientInstance = await braintree.client.create({
+    authorization: tokenData.clientToken,
+  });
 
   try {
     dataCollectorInstance = await braintree.dataCollector.create({
@@ -91,11 +111,12 @@ async function initializeBraintree() {
     styles: {
       input: {
         'font-size': '15px',
-        'font-family': '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif',
+        'font-family':
+          '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif',
         color: '#333',
       },
       'input.invalid': { color: '#dc3545' },
-      'input.valid':   { color: '#28a745' },
+      'input.valid': { color: '#28a745' },
     },
     fields: {
       number: {
@@ -147,7 +168,10 @@ form.addEventListener('submit', async event => {
   event.preventDefault();
 
   if (!hostedFieldsInstance || !threeDSecureInstance) {
-    showResult('Payment system not initialized. Please refresh the page.', 'error');
+    showResult(
+      'Payment system not initialized. Please refresh the page.',
+      'error',
+    );
     return;
   }
 
@@ -170,10 +194,12 @@ form.addEventListener('submit', async event => {
     showThreedsStatus('Running 3DS verification...');
 
     const firstName = document.getElementById('first-name').value.trim();
-    const lastName  = document.getElementById('last-name').value.trim();
-    const email     = document.getElementById('email').value.trim();
-    const phone     = document.getElementById('phone').value.trim();
-    const postalCode = document.getElementById('postal-code-input').value.trim();
+    const lastName = document.getElementById('last-name').value.trim();
+    const email = document.getElementById('email').value.trim();
+    const phone = document.getElementById('phone').value.trim();
+    const postalCode = document
+      .getElementById('postal-code-input')
+      .value.trim();
 
     const verifyOptions = {
       nonce: nonce,
@@ -209,13 +235,14 @@ form.addEventListener('submit', async event => {
       hideThreedsStatus();
       // SDK errors (e.g. THREEDS_CARDINAL_SDK_ERROR) - still surface 3DS info
       console.error('3DS verifyCard error:', err);
-      const detail = err.details && err.details.originalError
-        ? JSON.stringify(err.details.originalError, null, 2)
-        : err.message;
+      const detail =
+        err.details && err.details.originalError
+          ? JSON.stringify(err.details.originalError, null, 2)
+          : err.message;
       showResult(
         `3DS verification failed: [${err.code || 'ERROR'}] ${err.message}<br><br>` +
-        `<details><summary>Error detail</summary><pre>${detail}</pre></details>`,
-        'error'
+          `<details><summary>Error detail</summary><pre>${detail}</pre></details>`,
+        'error',
       );
       return;
     }
@@ -236,16 +263,18 @@ form.addEventListener('submit', async event => {
     if (require3DS && !liabilityShifted) {
       // If merchant requires successful auth and liability didn't shift, abort
       showResult(
-        buildThreedsResultHTML({
-          liabilityShifted,
-          liabilityShiftPossible,
-          threeDSecureInfo,
-          transactionId: null,
-          amount: null,
-        }, 'warning',
-        'Authentication required but liability did not shift. Transaction was NOT submitted. Enable "Require successful 3DS auth" to allow non-shifted payments.'
+        buildThreedsResultHTML(
+          {
+            liabilityShifted,
+            liabilityShiftPossible,
+            threeDSecureInfo,
+            transactionId: null,
+            amount: null,
+          },
+          'warning',
+          'Authentication required but liability did not shift. Transaction was NOT submitted. Enable "Require successful 3DS auth" to allow non-shifted payments.',
         ),
-        'warning'
+        'warning',
       );
       return;
     }
@@ -259,7 +288,10 @@ form.addEventListener('submit', async event => {
       body: JSON.stringify({
         paymentMethodNonce: verifiedNonce,
         amount: amount,
-        deviceData: dataCollectorInstance ? dataCollectorInstance.deviceData : null,
+        postalCode: postalCode,
+        deviceData: dataCollectorInstance
+          ? dataCollectorInstance.deviceData
+          : null,
       }),
     });
 
@@ -269,27 +301,33 @@ form.addEventListener('submit', async event => {
 
     if (saleResult.success) {
       showResult(
-        buildThreedsResultHTML({
-          liabilityShifted,
-          liabilityShiftPossible,
-          threeDSecureInfo,
-          transactionId: saleResult.transaction.id,
-          amount: saleResult.transaction.amount,
-        }, 'success', null),
-        'success'
+        buildThreedsResultHTML(
+          {
+            liabilityShifted,
+            liabilityShiftPossible,
+            threeDSecureInfo,
+            transactionId: saleResult.transaction.id,
+            amount: saleResult.transaction.amount,
+          },
+          'success',
+          null,
+        ),
+        'success',
       );
     } else {
       showResult(
-        buildThreedsResultHTML({
-          liabilityShifted,
-          liabilityShiftPossible,
-          threeDSecureInfo,
-          transactionId: null,
-          amount: null,
-        }, 'error',
-        `Sale failed: ${saleResult.error}`
+        buildThreedsResultHTML(
+          {
+            liabilityShifted,
+            liabilityShiftPossible,
+            threeDSecureInfo,
+            transactionId: null,
+            amount: null,
+          },
+          'error',
+          `Sale failed: ${saleResult.error}`,
         ),
-        'error'
+        'error',
       );
     }
   } catch (err) {
@@ -308,33 +346,47 @@ form.addEventListener('submit', async event => {
   }
 });
 
-function buildThreedsResultHTML({ liabilityShifted, liabilityShiftPossible, threeDSecureInfo, transactionId, amount }, type, extraMsg) {
+function buildThreedsResultHTML(
+  {
+    liabilityShifted,
+    liabilityShiftPossible,
+    threeDSecureInfo,
+    transactionId,
+    amount,
+  },
+  type,
+  extraMsg,
+) {
   const info = threeDSecureInfo || {};
 
   const rows = [
-    ['Transaction ID',         transactionId || '—'],
-    ['Amount',                 amount ? `$${amount}` : '—'],
-    ['Liability Shifted',      liabilityShifted   ? 'Yes ✓' : 'No ✗'],
+    ['Transaction ID', transactionId || '—'],
+    ['Amount', amount ? `$${amount}` : '—'],
+    ['Liability Shifted', liabilityShifted ? 'Yes ✓' : 'No ✗'],
     ['Liability Shift Possible', liabilityShiftPossible ? 'Yes' : 'No'],
-    ['3DS Status',             info.status || '—'],
-    ['ECI Flag',               info.eciFlag || '—'],
-    ['3DS Version',            info.threeDSecureVersion || info.versionRequested || '—'],
-    ['Directory Response',     info.directoryResponse || '—'],
-    ['Authentication Response',info.authenticationResponse || '—'],
-    ['CAVV',                   info.cavv ? `<span class="result-value">${info.cavv}</span>` : '—'],
-    ['DS Transaction ID',      info.dsTransactionId || '—'],
-    ['Enrolled',               info.enrolled || '—'],
+    ['3DS Status', info.status || '—'],
+    ['ECI Flag', info.eciFlag || '—'],
+    ['3DS Version', info.threeDSecureVersion || info.versionRequested || '—'],
+    ['Directory Response', info.directoryResponse || '—'],
+    ['Authentication Response', info.authenticationResponse || '—'],
+    [
+      'CAVV',
+      info.cavv ? `<span class="result-value">${info.cavv}</span>` : '—',
+    ],
+    ['DS Transaction ID', info.dsTransactionId || '—'],
+    ['Enrolled', info.enrolled || '—'],
   ];
 
-  const tableRows = rows.map(([k, v]) =>
-    `<tr><td>${k}</td><td>${v}</td></tr>`
-  ).join('');
+  const tableRows = rows
+    .map(([k, v]) => `<tr><td>${k}</td><td>${v}</td></tr>`)
+    .join('');
 
-  const heading = type === 'success'
-    ? 'Payment Successful'
-    : type === 'warning'
-    ? '3DS Warning'
-    : 'Payment Failed';
+  const heading =
+    type === 'success'
+      ? 'Payment Successful'
+      : type === 'warning'
+        ? '3DS Warning'
+        : 'Payment Failed';
 
   return `
     <strong>${heading}</strong>
@@ -363,6 +415,10 @@ function hideThreedsStatus() {
 function setLoading(loading) {
   submitButton.disabled = loading;
   submitButton.classList.toggle('loading', loading);
-  submitButton.querySelector('.button-text').style.display = loading ? 'none' : 'inline';
-  submitButton.querySelector('.loading-spinner').style.display = loading ? 'inline' : 'none';
+  submitButton.querySelector('.button-text').style.display = loading
+    ? 'none'
+    : 'inline';
+  submitButton.querySelector('.loading-spinner').style.display = loading
+    ? 'inline'
+    : 'none';
 }
