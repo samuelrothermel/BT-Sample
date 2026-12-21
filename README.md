@@ -34,6 +34,12 @@ A comprehensive Express.js application demonstrating multiple Braintree payment 
 - **Recurring Billing**: Subscription and recurring payment support
 - **Duplicate Testing**: Analyze duplicate payment method behavior
 
+## PayPal Credit
+
+Open [PayPal Credit](public/paypal-credit.html) through the running app with a USD default merchant account and PayPal enabled in Braintree. Cards, PayPal and PayPal Credit use the same $100 USD sale endpoint. Pay Later buttons are disabled. Credit eligibility is independent of Pay Later availability and does not guarantee financing approval.
+
+In sandbox, compare `?country=US` with `?country=CA`. Changing country reloads checkout and clears card fields. Automatic omits [buyer-country](https://developer.paypal.com/sdk/js/v5/configuration#buyer-country), as required in production. This tests funding eligibility, not shipping address, currency or display language. Production payments are real.
+
 ## Setup Instructions
 
 ### 1. Install Dependencies

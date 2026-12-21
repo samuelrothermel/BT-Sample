@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>PayPal Credit | Braintree Samples</title>
+    <link rel="stylesheet" href="paypal-credit.css">
+  </head>
+  <body>
+    <main>
+      <header><a href="index.html">&larr; All samples</a><strong id="environment">Connecting...</strong></header>
+      <h1>PayPal Credit</h1>
+      <div id="checkout">
+        <div class="settings">
+          <label for="country">Buyer country
+            <select id="country" disabled autocomplete="off">
+              <option value="">Automatic</option>
+              <option value="US">United States (US)</option>
+              <option value="GB">United Kingdom (GB)</option>
+              <option value="CA">Canada (CA)</option>
+              <option value="AU">Australia (AU)</option>
+              <option value="FR">France (FR)</option>
+              <option value="DE">Germany (DE)</option>
+              <option value="IT">Italy (IT)</option>
+              <option value="ES">Spain (ES)</option>
+              <option value="JP">Japan (JP)</option>
+              <option value="MX">Mexico (MX)</option>
+            </select>
+          </label>
+          <div>Total (USD)<data id="amount" value="100.00">$100.00</data></div>
+        </div>
+        <section id="wallets" aria-label="PayPal checkout" aria-live="polite">
+          <div id="wallet-status">Checking PayPal...</div>
+          <div id="wallet"></div>
+          <div id="credit-status">Checking PayPal Credit...</div>
+          <div id="credit"></div>
+        </section>
+        <h2>Credit or debit card</h2>
+        <form id="card">
+          <div class="wide"><label for="number">Card number</label><div class="field" id="number"></div></div>
+          <div><label for="expiration">Expiration</label><div class="field" id="expiration"></div></div>
+          <div><label for="cvv">Security code</label><div class="field" id="cvv"></div></div>
+          <button class="wide" id="submit" disabled>Pay by card</button>
+        </form>
+        <div id="card-status" role="alert"></div>
+      </div>
+      <p id="result" role="status"></p>
+      <a href="" id="reset" hidden>New checkout</a>
+    </main>
+    <script src="https://js.braintreegateway.com/web/3.137.0/js/client.min.js"></script>
+    <script src="https://js.braintreegateway.com/web/3.137.0/js/hosted-fields.min.js"></script>
+    <script src="https://js.braintreegateway.com/web/3.137.0/js/paypal-checkout.min.js"></script>
+    <script src="https://js.braintreegateway.com/web/3.137.0/js/data-collector.min.js"></script>
+    <script src="paypal-credit.js"></script>
+  </body>
+</html>
