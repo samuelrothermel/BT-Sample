@@ -59,13 +59,17 @@ async function renderButton(instance, fundingSource, target, name) {
     const button = paypal.Buttons({
       fundingSource,
       style: { layout: 'vertical', height: 46 },
-      createOrder: () =>
-        instance.createPayment({
+      createOrder: () => {
+        const paymentOptions = {
           flow: 'checkout',
           amount,
           currency: 'USD',
           intent: 'capture',
-        }),
+        };
+        if (fundingSource === paypal.FUNDING.CREDIT)
+          paymentOptions.offerCredit = true;
+        return instance.createPayment(paymentOptions);
+      },
       onApprove: data => pay(() => instance.tokenizePayment(data)),
       onCancel: () => {
         result.textContent = `${name} checkout canceled.`;
@@ -77,9 +81,12 @@ async function renderButton(instance, fundingSource, target, name) {
     if (!button.isEligible()) {
       if (name === 'PayPal Credit') {
         const buyerCountry = country.value;
-        status.textContent = buyerCountry && buyerCountry !== 'auto' && !['US', 'GB'].includes(buyerCountry)
-          ? `PayPal Credit is not offered for ${buyerCountry} in this sandbox test. Try US or GB.`
-          : 'PayPal reports Credit is unavailable. US/UK buyer country is not sufficient by itself; check that PayPal Credit is enabled for the linked merchant account.';
+        status.textContent =
+          buyerCountry &&
+          buyerCountry !== 'auto' &&
+          !['US', 'GB'].includes(buyerCountry)
+            ? `PayPal Credit is not offered for ${buyerCountry} in this sandbox test. Try US or GB.`
+            : 'PayPal reports Credit is unavailable. US/UK buyer country is not sufficient by itself; check that PayPal Credit is enabled for the linked merchant account.';
       } else {
         status.textContent = `${name} is not eligible for this checkout.`;
       }
@@ -101,7 +108,8 @@ async function setupPayPal(client, sandbox) {
     'enable-funding': 'credit',
     'disable-funding': 'paylater',
   };
-  if (sandbox && country.value && country.value !== 'auto') options['buyer-country'] = country.value;
+  if (sandbox && country.value && country.value !== 'auto')
+    options['buyer-country'] = country.value;
   await instance.loadPayPalSDK(options);
   await Promise.all([
     renderButton(instance, paypal.FUNDING.PAYPAL, 'wallet', 'PayPal'),
@@ -124,8 +132,13 @@ async function initialize() {
     ? 'Sandbox'
     : 'Live payments';
   if (sandbox) {
-    const requestedCountry = new URLSearchParams(location.search).get('country');
-    country.value = requestedCountry === 'auto' ? 'auto' : (requestedCountry || 'US').toUpperCase();
+    const requestedCountry = new URLSearchParams(location.search).get(
+      'country',
+    );
+    country.value =
+      requestedCountry === 'auto'
+        ? 'auto'
+        : (requestedCountry || 'US').toUpperCase();
     country.disabled = false;
     country.onchange = () => {
       location.search = `?country=${country.value}`;
