@@ -75,7 +75,14 @@ async function renderButton(instance, fundingSource, target, name) {
       },
     });
     if (!button.isEligible()) {
-      status.textContent = `${name} is not eligible for this checkout.`;
+      if (name === 'PayPal Credit') {
+        const buyerCountry = country.value;
+        status.textContent = buyerCountry && buyerCountry !== 'auto' && !['US', 'GB'].includes(buyerCountry)
+          ? `PayPal Credit is not offered for ${buyerCountry} in this sandbox test. Try US or GB.`
+          : 'PayPal reports Credit is unavailable. US/UK buyer country is not sufficient by itself; check that PayPal Credit is enabled for the linked merchant account.';
+      } else {
+        status.textContent = `${name} is not eligible for this checkout.`;
+      }
       return;
     }
     await button.render(`#${target}`);
@@ -94,7 +101,7 @@ async function setupPayPal(client, sandbox) {
     'enable-funding': 'credit',
     'disable-funding': 'paylater',
   };
-  if (sandbox && country.value) options['buyer-country'] = country.value;
+  if (sandbox && country.value && country.value !== 'auto') options['buyer-country'] = country.value;
   await instance.loadPayPalSDK(options);
   await Promise.all([
     renderButton(instance, paypal.FUNDING.PAYPAL, 'wallet', 'PayPal'),
@@ -117,12 +124,11 @@ async function initialize() {
     ? 'Sandbox'
     : 'Live payments';
   if (sandbox) {
-    country.value =
-      new URLSearchParams(location.search).get('country')?.toUpperCase() || '';
-    if (!country.value) country.value = '';
+    const requestedCountry = new URLSearchParams(location.search).get('country');
+    country.value = requestedCountry === 'auto' ? 'auto' : (requestedCountry || 'US').toUpperCase();
     country.disabled = false;
     country.onchange = () => {
-      location.search = country.value ? `?country=${country.value}` : '';
+      location.search = `?country=${country.value}`;
     };
   }
   try {

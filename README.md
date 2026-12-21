@@ -36,9 +36,9 @@ A comprehensive Express.js application demonstrating multiple Braintree payment 
 
 ## PayPal Credit
 
-Open [PayPal Credit](public/paypal-credit.html) through the running app with a USD default merchant account and PayPal enabled in Braintree. Cards, PayPal and PayPal Credit use the same $100 USD sale endpoint. Pay Later buttons are disabled. Credit eligibility is independent of Pay Later availability and does not guarantee financing approval.
+Open [PayPal Credit](public/paypal-credit.html) through the running app with a USD default merchant account and PayPal enabled in Braintree. Cards, PayPal and PayPal Credit use the same $100 USD sale endpoint. Pay Later buttons are disabled. Credit eligibility is independent of Pay Later availability and does not guarantee financing approval. The sandbox country selector defaults to US; PayPal Credit is a US/UK funding source, and the linked merchant account must also be eligible for Credit.
 
-In sandbox, compare `?country=US` with `?country=CA`. Changing country reloads checkout and clears card fields. Automatic omits [buyer-country](https://developer.paypal.com/sdk/js/v5/configuration#buyer-country), as required in production. This tests funding eligibility, not shipping address, currency or display language. Production payments are real.
+In sandbox, compare `?country=US` with `?country=GB` or `?country=CA`. Choose Automatic to omit [buyer-country](https://developer.paypal.com/sdk/js/v5/configuration#buyer-country) and use IP geolocation, as required in production. Changing country reloads checkout and clears card fields. This tests funding eligibility, not shipping address, currency or display language. Production payments are real.
 
 ## Setup Instructions
 
