@@ -23,6 +23,10 @@
             </select>
           </label>
           <div>Total (USD)<data id="amount" value="100.00">$100.00</data></div>
+          <label id="paylater-setting" class="toggle" for="disable-paylater">
+            <input id="disable-paylater" type="checkbox" checked disabled>
+            Disable Pay Later for comparison
+          </label>
         </div>
         <section id="wallets" aria-label="PayPal checkout" aria-live="polite">
           <div id="wallet-status">Checking PayPal...</div>
@@ -30,6 +34,10 @@
           <div id="credit-status">Checking PayPal Credit...</div>
           <div id="credit"></div>
         </section>
+        <details id="paypal-diagnostics">
+          <summary>PayPal SDK diagnostics</summary>
+          <pre id="diagnostic-output">Waiting for PayPal SDK...</pre>
+        </details>
         <h2>Credit or debit card</h2>
         <form id="card">
           <div class="wide"><label for="number">Card number</label><div class="field" id="number"></div></div>

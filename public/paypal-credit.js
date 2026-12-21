@@ -2,7 +2,65 @@ const country = document.getElementById('country');
 const checkout = document.getElementById('checkout');
 const result = document.getElementById('result');
 const amount = document.getElementById('amount').value;
+const disablePayLaterControl = document.getElementById('disable-paylater');
 let deviceData;
+
+function showPayPalDiagnostics(creditButton, disablePayLater) {
+  const sdkScript = Array.from(document.scripts).find(script => {
+    try {
+      const url = new URL(script.src);
+      return url.hostname.endsWith('paypal.com') && url.pathname === '/sdk/js';
+    } catch {
+      return false;
+    }
+  });
+  const sdkUrl = sdkScript ? new URL(sdkScript.src) : null;
+  const parameterNames = [
+    'enable-funding',
+    'disable-funding',
+    'currency',
+    'buyer-country',
+    'intent',
+    'vault',
+  ];
+  const probe = (callback, unavailable) => {
+    try {
+      return callback();
+    } catch (error) {
+      return `Probe failed: ${error.message}`;
+    }
+  };
+  const report = {
+    sdk: sdkUrl
+      ? `${sdkUrl.origin}${sdkUrl.pathname}`
+      : 'PayPal SDK script not found',
+    actualParameters: Object.fromEntries(
+      parameterNames.map(name => [
+        name,
+        sdkUrl?.searchParams.get(name) || '(not set)',
+      ]),
+    ),
+    disablePayLaterToggle: disablePayLater,
+    getFundingSources:
+      typeof paypal.getFundingSources === 'function'
+        ? probe(
+            () => paypal.getFundingSources(),
+            'API unavailable in this SDK build',
+          )
+        : 'API unavailable in this SDK build',
+    isFundingEligibleCredit:
+      typeof paypal.isFundingEligible === 'function'
+        ? probe(
+            () => paypal.isFundingEligible(paypal.FUNDING.CREDIT),
+            'API unavailable in this SDK build',
+          )
+        : 'API unavailable in this SDK build',
+    creditButtonIsEligible: creditButton,
+  };
+  const output = document.getElementById('diagnostic-output');
+  output.textContent = JSON.stringify(report, null, 2);
+  console.info('PayPal SDK diagnostics:', report);
+}
 
 async function pay(tokenize) {
   if (checkout.inert) return;
@@ -78,7 +136,11 @@ async function renderButton(instance, fundingSource, target, name) {
         result.textContent = `${name} checkout failed.`;
       },
     });
-    if (!button.isEligible()) {
+    const isEligible = button.isEligible();
+    if (fundingSource === paypal.FUNDING.CREDIT) {
+      showPayPalDiagnostics(isEligible, disablePayLaterControl.checked);
+    }
+    if (!isEligible) {
       if (name === 'PayPal Credit') {
         const buyerCountry = country.value;
         status.textContent =
@@ -101,13 +163,14 @@ async function renderButton(instance, fundingSource, target, name) {
 
 async function setupPayPal(client, sandbox) {
   const instance = await braintree.paypalCheckout.create({ client });
+  const disablePayLater = disablePayLaterControl.checked;
   const options = {
     currency: 'USD',
     intent: 'capture',
     components: 'buttons,funding-eligibility',
     'enable-funding': 'credit',
-    'disable-funding': 'paylater',
   };
+  if (disablePayLater) options['disable-funding'] = 'paylater';
   if (sandbox && country.value && country.value !== 'auto')
     options['buyer-country'] = country.value;
   await instance.loadPayPalSDK(options);
@@ -132,17 +195,22 @@ async function initialize() {
     ? 'Sandbox'
     : 'Live payments';
   if (sandbox) {
-    const requestedCountry = new URLSearchParams(location.search).get(
-      'country',
-    );
+    const query = new URLSearchParams(location.search);
+    const requestedCountry = query.get('country');
     country.value =
       requestedCountry === 'auto'
         ? 'auto'
         : (requestedCountry || 'US').toUpperCase();
+    disablePayLaterControl.checked = query.get('disablePayLater') !== 'false';
     country.disabled = false;
-    country.onchange = () => {
-      location.search = `?country=${country.value}`;
+    disablePayLaterControl.disabled = false;
+    country.onchange = disablePayLaterControl.onchange = () => {
+      query.set('country', country.value);
+      query.set('disablePayLater', String(disablePayLaterControl.checked));
+      location.search = query.toString();
     };
+  } else {
+    document.getElementById('paylater-setting').hidden = true;
   }
   try {
     const collector = await braintree.dataCollector.create({
